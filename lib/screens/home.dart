@@ -1,15 +1,22 @@
 import 'package:course_notes/models/course_model.dart';
+import 'package:course_notes/screens/add_course.dart';
 import 'package:course_notes/widgets/my_course_widget.dart';
 import 'package:flutter/material.dart';
 
-class Home extends StatelessWidget {
+class Home extends StatefulWidget {
   const Home({super.key});
 
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("My Courses", style: TextStyle(fontWeight: FontWeight.bold),),
+        title: Text("My Courses", 
+        style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.grey,
       ),
       body: Column(
@@ -17,14 +24,21 @@ class Home extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.topRight,
-            child: FloatingActionButton(onPressed: (){}, child: Icon(Icons.add)),
+            child: FloatingActionButton(
+              onPressed: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (context) => AddCourseScreen()));
+
+                setState(() {});
+              },
+              child: Icon(Icons.add),
+            ),
           ),
           Expanded(
             child: ListView.builder(
               itemCount: courses.length,
-              itemBuilder: (BuildContext context, int index) { 
+              itemBuilder: (BuildContext context, int index) {
                 return MyCourses(course: courses[index]);
-               },
+              },
             ),
           ),
         ],
