@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:course_notes/models/course_model.dart';
+import 'package:course_notes/models/note_model.dart';
 import 'package:course_notes/screens/add_note.dart';
 import 'package:flutter/material.dart';
 
@@ -17,11 +18,13 @@ class CourseDetailsScreen extends StatefulWidget {
 class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   final CourseModel course;
   _CourseDetailsScreenState(this.course);
-  
 
-  void changeBookMark(int index){
+  String searchText = "";
+  String selectedFilter = "All";
+
+  void changeBookMark(int index) {
     setState(() {
-     course.notes[index].isBookmarked = !course.notes[index].isBookmarked;
+      course.notes[index].isBookmarked = !course.notes[index].isBookmarked;
     });
   }
 
@@ -30,8 +33,25 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       course.notes.removeAt(index);
     });
   }
+
   @override
   Widget build(BuildContext context) {
+    List<NoteModel> displayedNotes = course.notes.where((note) {
+      // Search logic
+      bool matchesSearch =
+          note.title.toLowerCase().contains(searchText.toLowerCase()) ||
+          note.content.toLowerCase().contains(searchText.toLowerCase());
+
+      // Filter logic
+      bool matchesFilter = true;
+      if (selectedFilter == "Bookmarked") {
+        matchesFilter = note.isBookmarked;
+      } else if (selectedFilter != "All") {
+        matchesFilter = note.type == selectedFilter;
+      }
+
+      return matchesSearch && matchesFilter;
+    }).toList();
     return Scaffold(
       appBar: AppBar(
         title: Text(course.courseName),
@@ -76,15 +96,62 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               "My Notes:",
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
+            // NEW: Search Bar
+            TextField(
+              onChanged: (text) {
+                setState(() {
+                  searchText = text;
+                });
+              },
+              decoration: InputDecoration(
+                hintText: "Search notes...",
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 0,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // NEW: Filter Dropdown
+            DropdownButton<String>(
+              value: selectedFilter,
+              isExpanded: true,
+              items:
+                  [
+                    "All",
+                    "Lecture note",
+                    "Important date",
+                    "Announcement",
+                    "Resource",
+                    "General note",
+                    "Bookmarked",
+                  ].map((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(value),
+                    );
+                  }).toList(),
+              onChanged: (newValue) {
+                setState(() {
+                  selectedFilter = newValue!;
+                });
+              },
+            ),
             const SizedBox(height: 10),
 
             Expanded(
-              child: course.notes.isEmpty
+              child: displayedNotes.isEmpty
                   ? Center(child: Text("No notes yet."))
                   : ListView.builder(
-                      itemCount: course.notes.length,
+                      itemCount: displayedNotes.length,
                       itemBuilder: (context, index) {
-                      final note = course.notes[index];
+                        final note = displayedNotes[index];
+                        final originalIndex = course.notes.indexOf(note);
 
                         return Card(
                           margin: EdgeInsets.only(bottom: 10),
@@ -119,7 +186,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                                     color: Colors.amber,
                                   ),
                                   onPressed: () {
-                                    return changeBookMark(index);
+                                    return changeBookMark(originalIndex);
                                   },
                                 ),
                                 IconButton(
@@ -131,18 +198,24 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                                         builder: (context) => AddNoteScreen(
                                           course: course,
                                           existingNote: note,
-                                        ),),);
+                                        ),
+                                      ),
+                                    );
                                     setState(() {});
-                                  },),
+                                  },
+                                ),
                                 IconButton(
                                   icon: Icon(Icons.delete, color: Colors.red),
                                   onPressed: () {
                                     removeNote(index);
-                                  },),
-                              ],),
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
                         );
-                      },),
+                      },
+                    ),
             ),
           ],
         ),
