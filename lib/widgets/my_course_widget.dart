@@ -10,7 +10,7 @@ class MyCourses extends StatelessWidget {
     required this.onDelete,
   });
 
-  final CourseModel course;
+  final Course course;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -24,7 +24,7 @@ class MyCourses extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => CourseDetailsScreen(course: course),
+              builder: (context) => CourseDetailsPage(course: course),
             ),
           );
         },
@@ -42,7 +42,7 @@ class MyCourses extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        course.courseName,
+                        course.name,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -52,7 +52,7 @@ class MyCourses extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      course.courseCode,
+                      course.code,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -70,7 +70,7 @@ class MyCourses extends StatelessWidget {
                             builder: (context) => AlertDialog(
                               title: const Text('Delete Course'),
                               content: Text(
-                                'Are you sure you want to delete "${course.courseName}"?',
+                                'Are you sure you want to delete "${course.name}"?',
                               ),
                               actions: [
                                 TextButton(

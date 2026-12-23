@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:course_notes/models/course_model.dart';
 import 'package:course_notes/models/note_model.dart';
-import 'package:course_notes/screens/home.dart' show courses;
+import 'package:course_notes/screens/home.dart';
 import 'package:course_notes/screens/course_notes.dart';
 
 class ImportantDatesScreen extends StatelessWidget {
@@ -9,8 +9,7 @@ class ImportantDatesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // all important dates across all courses
-    final List<(CourseModel, NoteModel)> importantDates = [];
+    final List<(Course, Note)> importantDates = [];
     for (final course in courses) {
       for (final note in course.notes) {
         if (note.type == "Important date") {
@@ -19,7 +18,6 @@ class ImportantDatesScreen extends StatelessWidget {
       }
     }
 
-    // Sort them chronologically (assuming the content is "DD/MM/YYYY")
     importantDates.sort((a, b) {
       try {
         final partsA = a.$2.content.split('/');
@@ -68,14 +66,14 @@ class ImportantDatesScreen extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
-                      '${course.courseName}  •  ${note.content}',
+                      '${course.name}  •  ${note.content}',
                       style: TextStyle(color: Colors.grey[700]),
                     ),
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => CourseDetailsScreen(course: course),
+                          builder: (_) => CourseDetailsPage(course: course),
                         ),
                       );
                     },

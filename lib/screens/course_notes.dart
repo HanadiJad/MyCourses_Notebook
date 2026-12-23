@@ -1,224 +1,161 @@
-// ignore_for_file: no_logic_in_create_state
-import 'dart:io';
-
 import 'package:course_notes/models/course_model.dart';
 import 'package:course_notes/models/note_model.dart';
 import 'package:course_notes/screens/add_note.dart';
+import 'package:course_notes/services/note_service.dart';
+import 'package:course_notes/widgets/course_info.dart';
+import 'package:course_notes/widgets/note_card.dart';
+import 'package:course_notes/widgets/note_filter_bar.dart';
 import 'package:flutter/material.dart';
 
-class CourseDetailsScreen extends StatefulWidget {
-  const CourseDetailsScreen({super.key, required this.course});
+class CourseDetailsPage extends StatefulWidget {
+  final Course course;
 
-  final CourseModel course;
+  const CourseDetailsPage({super.key, required this.course});
 
   @override
-  State<CourseDetailsScreen> createState() => _CourseDetailsScreenState(course);
+  State<CourseDetailsPage> createState() => _CourseDetailsPageState();
 }
 
-class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
-  final CourseModel course;
-  _CourseDetailsScreenState(this.course);
+class _CourseDetailsPageState extends State<CourseDetailsPage> {
+  final _noteService = NoteService();
+  String _searchText = '';
+  String _filter = 'All';
 
-  String searchText = "";
-  String selectedFilter = "All";
+  @override
+  void initState() {
+    super.initState();
+    _loadNotes();
+  }
 
-  void changeBookMark(int index) {
+  Future<void> _run(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Database error: $e')));
+    }
+  }
+
+  Future<void> _loadNotes() => _run(() async {
+    final notes = await _noteService.fetchNotes(widget.course.id!);
+    if (!mounted) return;
     setState(() {
-      course.notes[index].isBookmarked = !course.notes[index].isBookmarked;
+      widget.course.notes
+        ..clear()
+        ..addAll(notes);
+    });
+  });
+
+  Future<Note?> _openForm([Note? note]) {
+    return Navigator.push<Note>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddNotePage(
+          existingNote: note,
+          color: widget.course.backgroundColor,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addNote() async {
+    final note = await _openForm();
+    if (!mounted || note == null) return;
+
+    await _run(() async {
+      final saved = await _noteService.addNote(widget.course.id!, note);
+      if (!mounted) return;
+      setState(() => widget.course.notes.add(saved));
     });
   }
 
-  void removeNote(int index) {
+  Future<void> _editNote(Note note) async {
+    final updated = await _openForm(note);
+    if (!mounted || updated == null) return;
+
+    await _saveNote(note, updated);
+  }
+
+  Future<void> _toggleBookmark(Note note) => _saveNote(
+    note,
+    Note(
+      id: note.id,
+      type: note.type,
+      title: note.title,
+      content: note.content,
+      category: note.category,
+      isBookmarked: !note.isBookmarked,
+    ),
+  );
+
+  Future<void> _saveNote(Note oldNote, Note newNote) => _run(() async {
+    final saved = await _noteService.updateNote(oldNote, newNote);
+    if (!mounted) return;
     setState(() {
-      course.notes.removeAt(index);
+      final index = widget.course.notes.indexOf(oldNote);
+      if (index != -1) widget.course.notes[index] = saved;
     });
+  });
+
+  Future<void> _deleteNote(Note note) => _run(() async {
+    await _noteService.deleteNote(note);
+    if (!mounted) return;
+    setState(() => widget.course.notes.remove(note));
+  });
+
+  bool _matches(Note note) {
+    final search = _searchText.toLowerCase();
+    final matchesSearch =
+        note.title.toLowerCase().contains(search) ||
+        (note.type != 'General note' &&
+            note.content.toLowerCase().contains(search));
+
+    if (_filter == 'All') return matchesSearch;
+    if (_filter == 'Bookmarked') return matchesSearch && note.isBookmarked;
+    return matchesSearch && note.type == _filter;
   }
 
   @override
   Widget build(BuildContext context) {
-    List<NoteModel> displayedNotes = course.notes.where((note) {
-      // Search logic
-      bool matchesSearch =
-          note.title.toLowerCase().contains(searchText.toLowerCase()) ||
-          note.content.toLowerCase().contains(searchText.toLowerCase());
+    final course = widget.course;
+    final notes = course.notes.where(_matches).toList();
 
-      // Filter logic
-      bool matchesFilter = true;
-      if (selectedFilter == "Bookmarked") {
-        matchesFilter = note.isBookmarked;
-      } else if (selectedFilter != "All") {
-        matchesFilter = note.type == selectedFilter;
-      }
-
-      return matchesSearch && matchesFilter;
-    }).toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(course.courseName),
+        title: Text(course.name),
         backgroundColor: course.backgroundColor,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          CourseInfo(course: course),
+          NoteFilterBar(
+            filter: _filter,
+            onSearchChanged: (value) => setState(() => _searchText = value),
+            onFilterChanged: (value) => setState(() => _filter = value),
+          ),
+          if (notes.isEmpty)
+            const Center(child: Text('No notes to show.'))
+          else
+            for (final note in notes)
+              NoteCard(
+                key: ValueKey(note.id),
+                note: note,
+                imageUrl: note.type == 'General note'
+                    ? _noteService.imageUrl(note.content)
+                    : null,
+                onBookmark: () => _toggleBookmark(note),
+                onEdit: () => _editNote(note),
+                onDelete: () => _deleteNote(note),
+              ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: course.backgroundColor,
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => AddNoteScreen(course: course),
-            ),
-          );
-          setState(() {});
-        },
-        child: Icon(Icons.add),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Course Code: ${course.courseCode}",
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              "Instructor: ${course.instructorName}",
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-            const SizedBox(height: 15),
-            const Text(
-              "Description:",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            Text(course.description, style: const TextStyle(fontSize: 16)),
-            const Divider(height: 30),
-            const Text(
-              "My Notes:",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            // NEW: Search Bar
-            TextField(
-              onChanged: (text) {
-                setState(() {
-                  searchText = text;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: "Search notes...",
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 0,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // NEW: Filter Dropdown
-            DropdownButton<String>(
-              value: selectedFilter,
-              isExpanded: true,
-              items:
-                  [
-                    "All",
-                    "Lecture note",
-                    "Important date",
-                    "Announcement",
-                    "Resource",
-                    "General note",
-                    "Bookmarked",
-                  ].map((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Text(value),
-                    );
-                  }).toList(),
-              onChanged: (newValue) {
-                setState(() {
-                  selectedFilter = newValue!;
-                });
-              },
-            ),
-            const SizedBox(height: 10),
-
-            Expanded(
-              child: displayedNotes.isEmpty
-                  ? Center(child: Text("No notes yet."))
-                  : ListView.builder(
-                      itemCount: displayedNotes.length,
-                      itemBuilder: (context, index) {
-                        final note = displayedNotes[index];
-                        final originalIndex = course.notes.indexOf(note);
-
-                        return Card(
-                          margin: EdgeInsets.only(bottom: 10),
-                          child: ListTile(
-                            title: Text(
-                              "${note.title} (${note.type})",
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            subtitle: note.type == "General note"
-                                ? Image.file(
-                                    File(note.content),
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  )
-                                : note.type == "Resource"
-                                ? Text(
-                                    note.content,
-                                    style: TextStyle(
-                                      color: Colors.blue,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                  )
-                                : Text(note.content),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: Icon(
-                                    note.isBookmarked
-                                        ? Icons.bookmark
-                                        : Icons.bookmark_border,
-                                    color: Colors.amber,
-                                  ),
-                                  onPressed: () {
-                                    return changeBookMark(originalIndex);
-                                  },
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.edit, color: Colors.blue),
-                                  onPressed: () async {
-                                    await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => AddNoteScreen(
-                                          course: course,
-                                          existingNote: note,
-                                        ),
-                                      ),
-                                    );
-                                    setState(() {});
-                                  },
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.delete, color: Colors.red),
-                                  onPressed: () {
-                                    removeNote(index);
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
+        onPressed: _addNote,
+        child: const Icon(Icons.add),
       ),
     );
   }

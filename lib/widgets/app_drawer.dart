@@ -23,7 +23,7 @@ class AppDrawer extends StatelessWidget {
             title: const Text('My Courses'),
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => Home()),
+              MaterialPageRoute(builder: (context) => CoursesPage()),
             ),
           ),
           ListTile(
@@ -32,7 +32,7 @@ class AppDrawer extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) => BookmarksScreen(),
-              ), //still not exist
+              ),
             ),
           ),
           ListTile(

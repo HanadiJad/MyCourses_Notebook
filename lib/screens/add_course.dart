@@ -1,27 +1,25 @@
 import 'package:course_notes/models/course_model.dart';
-import 'package:course_notes/screens/home.dart';
 import 'package:course_notes/widgets/color_circle.dart';
-import 'package:course_notes/widgets/custom_text_field.dart';
 import 'package:flutter/material.dart';
 
-class AddCourseScreen extends StatefulWidget {
-  final CourseModel? existingCourse;
+class AddCoursePage extends StatefulWidget {
+  final Course? existingCourse;
 
-  const AddCourseScreen({super.key, this.existingCourse});
+  const AddCoursePage({super.key, this.existingCourse});
 
   @override
-  State<AddCourseScreen> createState() => _AddCourseScreenState();
+  State<AddCoursePage> createState() => _AddCoursePageState();
 }
 
-class _AddCourseScreenState extends State<AddCourseScreen> {
-  final nameController = TextEditingController();
-  final codeController = TextEditingController();
-  final instructorController = TextEditingController();
-  final descriptionController = TextEditingController();
+class _AddCoursePageState extends State<AddCoursePage> {
+  final _formKey = GlobalKey<FormState>();
+  String _name = '';
+  String _code = '';
+  String _instructorName = '';
+  String _description = '';
+  Color _color = Colors.orangeAccent;
 
-  Color selectedColor = Colors.orangeAccent;
-
-  final List<Color> colors = [
+  final List<Color> _colors = [
     Colors.pinkAccent,
     Colors.lightGreen,
     Colors.purpleAccent,
@@ -32,96 +30,85 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
   @override
   void initState() {
     super.initState();
-    // If we are editing, pre-fill the fields
-    if (widget.existingCourse != null) {
-      nameController.text = widget.existingCourse!.courseName;
-      codeController.text = widget.existingCourse!.courseCode;
-      instructorController.text = widget.existingCourse!.instructorName;
-      descriptionController.text = widget.existingCourse!.description;
-      selectedColor = widget.existingCourse!.backgroundColor;
-    }
+    _color = widget.existingCourse?.backgroundColor ?? Colors.orangeAccent;
+  }
+
+  void _submit() {
+    final form = _formKey.currentState!;
+    if (!form.validate()) return;
+    form.save();
+
+    final course = Course(
+      id: widget.existingCourse?.id,
+      name: _name,
+      code: _code,
+      instructorName: _instructorName,
+      description: _description,
+      backgroundColor: _color,
+    );
+    course.notes.addAll(widget.existingCourse?.notes ?? []);
+
+    Navigator.pop(context, course);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Add Course"), backgroundColor: Colors.grey),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: Card(
-            elevation: 4,
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomTextField(
-                    controller: nameController,
-                    hint: "Course Name",
-                  ),
-                  CustomTextField(
-                    controller: codeController,
-                    hint: "Course Code",
-                  ),
-                  CustomTextField(
-                    controller: instructorController,
-                    hint: "Instructor Name",
-                  ),
-                  CustomTextField(
-                    controller: descriptionController,
-                    hint: "Description",
-                  ),
-                  SizedBox(height: 10),
-                  Text("Pick a Card Color (Optional):"),
-                  SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      for (Color color in colors)
-                        ColorCircle(
-                          color: color,
-                          isSelected: selectedColor == color,
-                          onTap: () {
-                            setState(() {
-                              selectedColor = color;
-                            });
-                          },
-                        ),
-                    ],
-                  ),
+    final isEditing = widget.existingCourse != null;
 
-                  SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      if (widget.existingCourse != null) {
-                        // Editing existing course
-                        widget.existingCourse!.courseName = nameController.text;
-                        widget.existingCourse!.courseCode = codeController.text;
-                        widget.existingCourse!.instructorName =
-                            instructorController.text;
-                        widget.existingCourse!.description =
-                            descriptionController.text;
-                        widget.existingCourse!.backgroundColor = selectedColor;
-                      } else {
-                        // Adding new course
-                        courses.add(
-                          CourseModel(
-                            courseName: nameController.text,
-                            courseCode: codeController.text,
-                            instructorName: instructorController.text,
-                            description: descriptionController.text,
-                            backgroundColor: selectedColor,
-                          ),
-                        );
-                      }
-                      Navigator.pop(context);
-                    },
-                    child: Text("Done"),
-                  ),
+    return Scaffold(
+      appBar: AppBar(title: Text(isEditing ? 'Edit Course' : 'Add Course')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                initialValue: widget.existingCourse?.name,
+                decoration: const InputDecoration(labelText: 'Course name'),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Enter a course name'
+                    : null,
+                onSaved: (value) => _name = value!.trim(),
+              ),
+              TextFormField(
+                initialValue: widget.existingCourse?.code,
+                decoration: const InputDecoration(labelText: 'Course code'),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Enter a course code'
+                    : null,
+                onSaved: (value) => _code = value!.trim(),
+              ),
+              TextFormField(
+                initialValue: widget.existingCourse?.instructorName,
+                decoration: const InputDecoration(labelText: 'Instructor name'),
+                onSaved: (value) => _instructorName = value!.trim(),
+              ),
+              TextFormField(
+                initialValue: widget.existingCourse?.description,
+                decoration: const InputDecoration(labelText: 'Description'),
+                onSaved: (value) => _description = value!.trim(),
+              ),
+              const SizedBox(height: 20),
+              const Text('Pick a card color'),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  for (final color in _colors)
+                    ColorCircle(
+                      color: color,
+                      isSelected: _color.toARGB32() == color.toARGB32(),
+                      onTap: () => setState(() => _color = color),
+                    ),
                 ],
               ),
-            ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _submit,
+                child: Text(isEditing ? 'Save' : 'Add Course'),
+              ),
+            ],
           ),
         ),
       ),

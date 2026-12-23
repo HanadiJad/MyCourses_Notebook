@@ -1,20 +1,44 @@
+import 'dart:ui';
 import 'package:course_notes/models/note_model.dart';
-import 'package:flutter/material.dart';
 
-class CourseModel {
-  String courseName;
-  String courseCode;
-  String description;
-  String instructorName;
-  Color backgroundColor;
-  List<NoteModel> notes;
+class Course {
+  final String? id;
+  final String name;
+  final String code;
+  final String description;
+  final String instructorName;
+  final Color? backgroundColor;
+  final List<Note> notes = [];
 
-  CourseModel({
-    required this.courseName,
-    required this.courseCode,
+  Course({
+    this.id,
+    required this.name,
+    required this.code,
     required this.description,
     required this.instructorName,
-    required this.backgroundColor,
-    List<NoteModel>? notes, 
-  }) : notes = notes ?? [];
+    this.backgroundColor,
+  });
+
+  factory Course.fromJson(Map<String, dynamic> json) {
+    return Course(
+      id: json['id']?.toString(),
+      name: json['name'] ?? '',
+      code: json['code'] ?? '',
+      description: json['description'] ?? '',
+      instructorName: json['instructorName'] ?? '',
+      backgroundColor: json['backgroundColor'] == null
+          ? null
+          : Color(json['backgroundColor']),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'code': code,
+      'description': description,
+      'instructorName': instructorName,
+      'backgroundColor': backgroundColor?.toARGB32(),
+    };
+  }
 }
