@@ -10,10 +10,13 @@ class CourseNotesModel extends ChangeNotifier {
 
   List<Course> _courses = [];
   bool _isLoading = true;
+  String? _error;
 
   bool get isLoading {
     return _isLoading;
   }
+
+  String? get error => _error;
 
   int get numCourses {
     return _courses.length;
@@ -75,17 +78,26 @@ class CourseNotesModel extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    final response = await _supabase
-        .from('courses')
-        .select()
-        .order('created_at');
-    final courses = response.map((json) => Course.fromJson(json)).toList();
-    for (var course in courses) {
-      course.notes.addAll(await _noteService.fetchNotes(course.id!));
-    }
-    _courses = courses;
-    _isLoading = false;
+    _isLoading = true;
+    _error = null;
     notifyListeners();
+
+    try {
+      final response = await _supabase
+          .from('courses')
+          .select()
+          .order('created_at');
+      final courses = response.map((json) => Course.fromJson(json)).toList();
+      for (var course in courses) {
+        course.notes.addAll(await _noteService.fetchNotes(course.id!));
+      }
+      _courses = courses;
+    } catch (e) {
+      _error = 'Failed to load courses. Please try again.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> addCourse(Course course) async {
