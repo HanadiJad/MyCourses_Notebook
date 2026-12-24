@@ -1,11 +1,12 @@
 import 'package:course_notes/models/course_model.dart';
 import 'package:course_notes/models/note_model.dart';
+import 'package:course_notes/providers/providers.dart';
 import 'package:course_notes/screens/add_note.dart';
-import 'package:course_notes/services/note_service.dart';
 import 'package:course_notes/widgets/course_info.dart';
 import 'package:course_notes/widgets/note_card.dart';
 import 'package:course_notes/widgets/note_filter_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class CourseDetailsPage extends StatefulWidget {
   final Course course;
@@ -17,36 +18,8 @@ class CourseDetailsPage extends StatefulWidget {
 }
 
 class _CourseDetailsPageState extends State<CourseDetailsPage> {
-  final _noteService = NoteService();
   String _searchText = '';
   String _filter = 'All';
-
-  @override
-  void initState() {
-    super.initState();
-    _loadNotes();
-  }
-
-  Future<void> _run(Future<void> Function() action) async {
-    try {
-      await action();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Database error: $e')));
-    }
-  }
-
-  Future<void> _loadNotes() => _run(() async {
-    final notes = await _noteService.fetchNotes(widget.course.id!);
-    if (!mounted) return;
-    setState(() {
-      widget.course.notes
-        ..clear()
-        ..addAll(notes);
-    });
-  });
 
   Future<Note?> _openForm([Note? note]) {
     return Navigator.push<Note>(
@@ -61,49 +34,20 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   }
 
   Future<void> _addNote() async {
+    final model = context.read<CourseNotesModel>();
     final note = await _openForm();
-    if (!mounted || note == null) return;
-
-    await _run(() async {
-      final saved = await _noteService.addNote(widget.course.id!, note);
-      if (!mounted) return;
-      setState(() => widget.course.notes.add(saved));
-    });
+    if (note != null) {
+      await model.addNote(widget.course, note);
+    }
   }
 
   Future<void> _editNote(Note note) async {
+    final model = context.read<CourseNotesModel>();
     final updated = await _openForm(note);
-    if (!mounted || updated == null) return;
-
-    await _saveNote(note, updated);
+    if (updated != null) {
+      await model.updateNote(widget.course, note, updated);
+    }
   }
-
-  Future<void> _toggleBookmark(Note note) => _saveNote(
-    note,
-    Note(
-      id: note.id,
-      type: note.type,
-      title: note.title,
-      content: note.content,
-      category: note.category,
-      isBookmarked: !note.isBookmarked,
-    ),
-  );
-
-  Future<void> _saveNote(Note oldNote, Note newNote) => _run(() async {
-    final saved = await _noteService.updateNote(oldNote, newNote);
-    if (!mounted) return;
-    setState(() {
-      final index = widget.course.notes.indexOf(oldNote);
-      if (index != -1) widget.course.notes[index] = saved;
-    });
-  });
-
-  Future<void> _deleteNote(Note note) => _run(() async {
-    await _noteService.deleteNote(note);
-    if (!mounted) return;
-    setState(() => widget.course.notes.remove(note));
-  });
 
   bool _matches(Note note) {
     final search = _searchText.toLowerCase();
@@ -120,6 +64,7 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final course = widget.course;
+    final model = context.watch<CourseNotesModel>();
     final notes = course.notes.where(_matches).toList();
 
     return Scaffold(
@@ -144,11 +89,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
                 key: ValueKey(note.id),
                 note: note,
                 imageUrl: note.type == 'General note'
-                    ? _noteService.imageUrl(note.content)
+                    ? model.imageUrl(note.content)
                     : null,
-                onBookmark: () => _toggleBookmark(note),
+                onBookmark: () => model.toggleBookmark(course, note),
                 onEdit: () => _editNote(note),
-                onDelete: () => _deleteNote(note),
+                onDelete: () => model.removeNote(course, note),
               ),
         ],
       ),

@@ -1,6 +1,6 @@
 import 'package:course_notes/models/note_model.dart';
+import 'package:course_notes/widgets/note_content_input.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 class AddNotePage extends StatefulWidget {
   final Note? existingNote;
@@ -47,29 +47,6 @@ class _AddNotePageState extends State<AddNotePage> {
     _contentController.text = widget.existingNote?.content ?? '';
   }
 
-  Future<void> _pickDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030, 12, 31),
-    );
-
-    if (!mounted || date == null) return;
-
-    setState(() {
-      _contentController.text = '${date.day}/${date.month}/${date.year}';
-    });
-  }
-
-  Future<void> _pickImage() async {
-    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-
-    if (!mounted || image == null) return;
-
-    setState(() => _contentController.text = image.path);
-  }
-
   void _submit() {
     final form = _formKey.currentState!;
     if (!form.validate()) return;
@@ -103,36 +80,24 @@ class _AddNotePageState extends State<AddNotePage> {
     setState(_loadNote);
   }
 
-  Widget _buildContentInput() {
-    if (_type == 'Important date') {
-      return OutlinedButton(
-        onPressed: _pickDate,
-        child: Text(
-          _contentController.text.isEmpty
-              ? 'Select Date'
-              : _contentController.text,
-        ),
-      );
-    }
-
-    if (_type == 'General note') {
-      return OutlinedButton(
-        onPressed: _pickImage,
-        child: Text(
-          _contentController.text.isEmpty ? 'Pick Image' : 'Image Selected',
-        ),
-      );
-    }
-
-    return TextFormField(
-      controller: _contentController,
-      decoration: InputDecoration(
-        labelText: _type == 'Resource' ? 'Link' : 'Content',
-      ),
-      maxLines: _type == 'Resource' ? 1 : 5,
-      validator: (value) => (value == null || value.trim().isEmpty)
-          ? 'Enter note content'
-          : null,
+  DropdownButtonFormField<String> _dropdown({
+    required String label,
+    required String? value,
+    required List<String> options,
+    required ValueChanged<String?> onChanged,
+    FormFieldValidator<String>? validator,
+    FormFieldSetter<String>? onSaved,
+  }) {
+    return DropdownButtonFormField<String>(
+      decoration: InputDecoration(labelText: label),
+      initialValue: value,
+      items: [
+        for (final option in options)
+          DropdownMenuItem(value: option, child: Text(option)),
+      ],
+      onChanged: onChanged,
+      validator: validator,
+      onSaved: onSaved,
     );
   }
 
@@ -152,19 +117,14 @@ class _AddNotePageState extends State<AddNotePage> {
           key: _formKey,
           child: Column(
             children: [
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Note type'),
-                initialValue: _type,
-                items: [
-                  for (final type in _types)
-                    DropdownMenuItem(value: type, child: Text(type)),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    _type = value!;
-                    _contentController.clear();
-                  });
-                },
+              _dropdown(
+                label: 'Note type',
+                value: _type,
+                options: _types,
+                onChanged: (value) => setState(() {
+                  _type = value!;
+                  _contentController.clear();
+                }),
               ),
               TextFormField(
                 initialValue: widget.existingNote?.title,
@@ -175,14 +135,11 @@ class _AddNotePageState extends State<AddNotePage> {
                 onSaved: (value) => _title = value!.trim(),
               ),
               const SizedBox(height: 10),
-              _buildContentInput(),
-              DropdownButtonFormField<String>(
-                decoration: const InputDecoration(labelText: 'Category'),
-                initialValue: _categories.contains(category) ? category : null,
-                items: [
-                  for (final item in _categories)
-                    DropdownMenuItem(value: item, child: Text(item)),
-                ],
+              NoteContentInput(type: _type, controller: _contentController),
+              _dropdown(
+                label: 'Category',
+                value: _categories.contains(category) ? category : null,
+                options: _categories,
                 onChanged: (_) {},
                 validator: (value) =>
                     value == null ? 'Select a category' : null,

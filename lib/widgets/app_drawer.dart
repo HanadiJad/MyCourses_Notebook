@@ -21,26 +21,36 @@ class AppDrawer extends StatelessWidget {
           ),
           ListTile(
             title: const Text('My Courses'),
-            onTap: () => Navigator.push(
+            onTap: ()  {
+              Navigator.pop(context);
+              Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => CoursesPage()),
-            ),
+            );
+            }
+            
           ),
           ListTile(
             title: const Text('Bookmarks'),
-            onTap: () => Navigator.push(
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => BookmarksScreen(),
               ),
-            ),
+            );
+            }
           ),
           ListTile(
             title: const Text('Important Dates'),
-            onTap: () => Navigator.push(
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => ImportantDatesScreen()),
-            ),
+            );
+            }
           ),
           // logout ???
         ],
