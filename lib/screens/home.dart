@@ -17,7 +17,9 @@ class _CoursesPageState extends State<CoursesPage> {
   @override
   void initState() {
     super.initState();
-    context.read<CourseNotesModel>().load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CourseNotesModel>().load();
+    });
   }
 
   Future<void> _addCourse() async {
