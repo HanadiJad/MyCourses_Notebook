@@ -1,7 +1,9 @@
 import 'package:course_notes/screens/bookmark.dart';
 import 'package:course_notes/screens/home.dart';
 import 'package:course_notes/screens/important_dates_screen.dart';
+import 'package:course_notes/screens/login.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -52,7 +54,17 @@ class AppDrawer extends StatelessWidget {
             );
             }
           ),
-          // logout ???
+          ListTile(
+  title: const Text('Logout'),
+  onTap: () async {
+    final navigator = Navigator.of(context);
+    await Supabase.instance.client.auth.signOut();
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+  },
+),
         ],
       ),
     );

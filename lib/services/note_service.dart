@@ -32,15 +32,15 @@ class NoteService {
         .select()
         .single();
     final saved = _fromRow(row);
-    if (oldNote.type == 'General note' && oldNote.content != saved.content) {
-      await _removeImage(oldNote.content);
+    if (oldNote.imagePath != null && oldNote.imagePath != saved.imagePath) {
+      await _removeImage(oldNote.imagePath!);
     }
     return saved;
   }
 
   Future<void> deleteNote(Note note) async {
     await _supabase.from('notes').delete().eq('id', note.id!);
-    if (note.type == 'General note') await _removeImage(note.content);
+    if (note.imagePath != null) await _removeImage(note.imagePath!);
   }
 
   Future<String> imageUrl(String path) => _imageUrls.putIfAbsent(
@@ -55,27 +55,34 @@ class NoteService {
     content: row['content'],
     category: row['category'],
     isBookmarked: row['is_bookmarked'],
+    createdAt: DateTime.parse(row['created_at']).toLocal(),
+    eventDate: row['event_date'] == null
+        ? null
+        : DateTime.parse(row['event_date']),
+    imagePath: row['image_path'],
   );
 
   Future<Map<String, dynamic>> _toRow(Note note) async => {
     'type': note.type,
     'title': note.title,
-    'content': await _contentToSave(note),
+    'content': note.content,
     'category': note.category,
     'is_bookmarked': note.isBookmarked,
+    'event_date': note.eventDate?.toIso8601String().split('T').first,
+    'image_path': await _imageToSave(note.imagePath),
   };
 
-  Future<String> _contentToSave(Note note) async {
-    if (note.type != 'General note') return note.content;
+  Future<String?> _imageToSave(String? image) async {
+    if (image == null) return null;
     final userId = _supabase.auth.currentUser!.id;
-    if (note.content.startsWith('$userId/')) return note.content;
+    if (image.startsWith('$userId/')) return image; // already uploaded
 
     final path = '$userId/${DateTime.now().microsecondsSinceEpoch}.jpg';
     await _supabase.storage
         .from('note-images')
         .uploadBinary(
           path,
-          await XFile(note.content).readAsBytes(),
+          await XFile(image).readAsBytes(),
           fileOptions: const FileOptions(contentType: 'image/jpeg'),
         );
     return path;

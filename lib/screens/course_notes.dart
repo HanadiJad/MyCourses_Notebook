@@ -20,6 +20,7 @@ class CourseDetailsPage extends StatefulWidget {
 class _CourseDetailsPageState extends State<CourseDetailsPage> {
   String _searchText = '';
   String _filter = 'All';
+  bool _bookmarkedOnly = false;
 
   Future<Note?> _openForm([Note? note]) {
     return Navigator.push<Note>(
@@ -50,15 +51,15 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
   }
 
   bool _matches(Note note) {
-    final search = _searchText.toLowerCase();
+    final search = _searchText.trim().toLowerCase();
     final matchesSearch =
-        note.title.toLowerCase().contains(search) ||
-        (note.type != 'General note' &&
-            note.content.toLowerCase().contains(search));
+    note.title.toLowerCase().contains(search) ||
+    note.content.toLowerCase().contains(search);
 
-    if (_filter == 'All') return matchesSearch;
-    if (_filter == 'Bookmarked') return matchesSearch && note.isBookmarked;
-    return matchesSearch && note.type == _filter;
+    final matchesType = _filter == 'All' || note.type == _filter;
+    final matchesBookmark = !_bookmarkedOnly || note.isBookmarked;
+
+    return matchesSearch && matchesType && matchesBookmark;
   }
 
   @override
@@ -78,8 +79,11 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
           CourseInfo(course: course),
           NoteFilterBar(
             filter: _filter,
+            bookmarkedOnly: _bookmarkedOnly,
             onSearchChanged: (value) => setState(() => _searchText = value),
             onFilterChanged: (value) => setState(() => _filter = value),
+            onBookmarkedChanged: (value) =>
+                setState(() => _bookmarkedOnly = value),
           ),
           if (notes.isEmpty)
             const Center(child: Text('No notes to show.'))
@@ -88,9 +92,9 @@ class _CourseDetailsPageState extends State<CourseDetailsPage> {
               NoteCard(
                 key: ValueKey(note.id),
                 note: note,
-                imageUrl: note.type == 'General note'
-                    ? model.imageUrl(note.content)
-                    : null,
+                imageUrl: note.imagePath == null
+    ? null
+    : model.imageUrl(note.imagePath!),
                 onBookmark: () => model.toggleBookmark(course, note),
                 onEdit: () => _editNote(note),
                 onDelete: () => model.removeNote(course, note),

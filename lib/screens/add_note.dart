@@ -18,6 +18,8 @@ class _AddNotePageState extends State<AddNotePage> {
   String _title = '';
   String _type = 'Lecture note';
   String _category = '';
+  DateTime? _eventDate;
+  String? _imagePath;
 
   final List<String> _types = [
     'Lecture note',
@@ -45,6 +47,8 @@ class _AddNotePageState extends State<AddNotePage> {
     final type = widget.existingNote?.type;
     _type = _types.contains(type) ? type! : 'Lecture note';
     _contentController.text = widget.existingNote?.content ?? '';
+    _eventDate = widget.existingNote?.eventDate;
+    _imagePath = widget.existingNote?.imagePath;
   }
 
   void _submit() {
@@ -52,13 +56,10 @@ class _AddNotePageState extends State<AddNotePage> {
     if (!form.validate()) return;
     form.save();
 
-    if (_contentController.text.trim().isEmpty) {
-      final message = _type == 'Important date'
-          ? 'Select a date'
-          : 'Pick an image';
+    if (_type == 'Important date' && _eventDate == null) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ).showSnackBar(const SnackBar(content: Text('Select a date')));
       return;
     }
 
@@ -71,6 +72,11 @@ class _AddNotePageState extends State<AddNotePage> {
         content: _contentController.text.trim(),
         category: _category,
         isBookmarked: widget.existingNote?.isBookmarked ?? false,
+        createdAt: widget.existingNote?.createdAt,
+        eventDate: _type == 'Important date' || _type == 'Announcement'
+            ? _eventDate
+            : null,
+        imagePath: _type == 'Important date' ? null : _imagePath,
       ),
     );
   }
@@ -121,10 +127,7 @@ class _AddNotePageState extends State<AddNotePage> {
                 label: 'Note type',
                 value: _type,
                 options: _types,
-                onChanged: (value) => setState(() {
-                  _type = value!;
-                  _contentController.clear();
-                }),
+                onChanged: (value) => setState(() => _type = value!),
               ),
               TextFormField(
                 initialValue: widget.existingNote?.title,
@@ -135,7 +138,14 @@ class _AddNotePageState extends State<AddNotePage> {
                 onSaved: (value) => _title = value!.trim(),
               ),
               const SizedBox(height: 10),
-              NoteContentInput(type: _type, controller: _contentController),
+              NoteContentInput(
+                type: _type,
+                controller: _contentController,
+                eventDate: _eventDate,
+                imagePath: _imagePath,
+                onDateChanged: (date) => setState(() => _eventDate = date),
+                onImageChanged: (path) => setState(() => _imagePath = path),
+              ),
               _dropdown(
                 label: 'Category',
                 value: _categories.contains(category) ? category : null,

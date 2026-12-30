@@ -1,3 +1,4 @@
+import 'package:course_notes/models/note_model.dart';
 import 'package:course_notes/providers/providers.dart';
 import 'package:course_notes/screens/course_notes.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +36,9 @@ class ImportantDatesScreen extends StatelessWidget {
                     note.title,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Text('${course.name}  •  ${note.content}'),
+                  subtitle: Text(
+                    '${course.name}  •  ${formatDate(note.eventDate!)}',
+                  ),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(

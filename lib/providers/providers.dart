@@ -47,31 +47,17 @@ class CourseNotesModel extends ChangeNotifier {
   }
 
   List<(Course, Note)> get importantDates {
-    List<(Course, Note)> items = [];
-    for (var course in _courses) {
-      for (var note in course.notes) {
-        if (note.type == 'Important date') {
-          items.add((course, note));
-        }
+  List<(Course, Note)> items = [];
+  for (var course in _courses) {
+    for (var note in course.notes) {
+      if (note.type == 'Important date' && note.eventDate != null) {
+        items.add((course, note));
       }
     }
-    items.sort(
-      (a, b) => _parseDate(a.$2.content).compareTo(_parseDate(b.$2.content)),
-    );
-    return items;
   }
-
-  DateTime _parseDate(String text) {
-    var parts = text.split('/');
-    if (parts.length != 3) {
-      return DateTime(9999);
-    }
-    return DateTime(
-      int.parse(parts[2]),
-      int.parse(parts[1]),
-      int.parse(parts[0]),
-    );
-  }
+  items.sort((a, b) => a.$2.eventDate!.compareTo(b.$2.eventDate!));
+  return items;
+}
 
   Future<String> imageUrl(String path) {
     return _noteService.imageUrl(path);
@@ -138,6 +124,9 @@ class CourseNotesModel extends ChangeNotifier {
         content: note.content,
         category: note.category,
         isBookmarked: !note.isBookmarked,
+        createdAt: note.createdAt,
+        eventDate: note.eventDate,
+        imagePath: note.imagePath,
       ),
     );
   }

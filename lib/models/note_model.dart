@@ -5,6 +5,9 @@ class Note {
   final String content;
   final String category;
   final bool isBookmarked;
+  final DateTime? createdAt;
+  final DateTime? eventDate;
+  final String? imagePath;
 
   const Note({
     this.id,
@@ -13,5 +16,10 @@ class Note {
     required this.content,
     required this.category,
     this.isBookmarked = false,
+    this.createdAt,
+    this.eventDate,
+    this.imagePath,
   });
 }
+
+String formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
