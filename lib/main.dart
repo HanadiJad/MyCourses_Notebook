@@ -4,12 +4,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:course_notes/providers/providers.dart';
 
-Future<void> main() async{
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Supabase.initialize(
-    url: "https://fesluulfoseipjeseezg.supabase.co",
-    publishableKey: "sb_publishable_kVE4sX_1Buv2DuvLw4Fshw_5StdoiVX",
+    url: "https://gfnqkfurkbjnrakyijln.supabase.co",
+    publishableKey: "sb_publishable_JfKsCUsNZmQyDZl531PZCw_dKhZ33G_",
   );
 
   runApp(const MyApp());
@@ -23,8 +22,9 @@ class MyApp extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (context) => CourseNotesModel(),
       child: MaterialApp(
-      home: const LoginPage(),
-      debugShowCheckedModeBanner: false,
-    ),
-  );}
+        home: const LoginPage(),
+        debugShowCheckedModeBanner: false,
+      ),
+    );
+  }
 }

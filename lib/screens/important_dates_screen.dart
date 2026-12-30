@@ -1,6 +1,7 @@
 import 'package:course_notes/models/note_model.dart';
 import 'package:course_notes/providers/providers.dart';
 import 'package:course_notes/screens/course_notes.dart';
+import 'package:course_notes/widgets/app_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +15,7 @@ class ImportantDatesScreen extends StatelessWidget {
         title: const Text('Important Dates'),
         backgroundColor: Colors.grey,
       ),
+      drawer: const AppDrawer(),
       body: Consumer<CourseNotesModel>(
         builder: (context, model, child) {
           final items = model.importantDates;
