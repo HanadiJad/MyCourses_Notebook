@@ -1,5 +1,4 @@
 import 'package:course_notes/screens/home.dart';
-import 'package:course_notes/screens/signup.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -144,20 +143,6 @@ class _LoginPageState extends State<LoginPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Text('Log In', style: TextStyle(fontSize: 16)),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const SignUpPage(),
-                              ),
-                            );
-                          },
-                    child: const Text("Don't have an account? Sign up"),
                   ),
                 ],
               ),

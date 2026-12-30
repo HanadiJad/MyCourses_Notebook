@@ -6,9 +6,10 @@ import 'package:course_notes/providers/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Supabase.initialize(
-    url: "https://gfnqkfurkbjnrakyijln.supabase.co",
-    publishableKey: "sb_publishable_JfKsCUsNZmQyDZl531PZCw_dKhZ33G_",
+    url: "https://fesluulfoseipjeseezg.supabase.co",
+    publishableKey: "sb_publishable_kVE4sX_1Buv2DuvLw4Fshw_5StdoiVX",
   );
 
   runApp(const MyApp());
